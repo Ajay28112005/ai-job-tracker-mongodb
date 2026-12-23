@@ -10,7 +10,14 @@ class JobStore:
         self.collection = None
         uri = os.getenv("MONGODB_URI")
         if uri and MongoClient:
-            self.collection = MongoClient(uri)["job_tracker"]["applications"]
+            try:
+                client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+                client.admin.command("ping")
+                self.collection = client["job_tracker"]["applications"]
+            except Exception:
+                # MongoDB unreachable (e.g. Atlas not set up yet):
+                # fall back to in-memory so the demo still runs.
+                self.collection = None
     def add(self, job):
         if self.collection is not None:
             self.collection.insert_one(dict(job))
